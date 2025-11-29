@@ -27,7 +27,7 @@ const MyBoxes = () => {
   const [boxes, setBoxes] = useState<Box[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Load boxes owned by the connected wallet
+  // Load the mystery boxes owned by the connected user
   useEffect(() => {
     if (!isConnected || !account || !window.ethereum) {
       setBoxes([]);
@@ -59,7 +59,7 @@ const MyBoxes = () => {
         console.error("Failed to load boxes:", error);
         toast({
           title: "Failed to load boxes",
-          description: error.message || "Please verify your connection and contract address",
+          description: error.message || "Please verify your wallet connection and contract address",
           variant: "destructive",
         });
       } finally {
@@ -87,7 +87,7 @@ const MyBoxes = () => {
       const provider = new BrowserProvider(window.ethereum);
       const result = await openBox(contractAddress, provider, tokenId);
       
-      // Refresh box info after opening
+      // Refresh the box details after opening
       const boxInfo = await getBoxInfo(contractAddress, provider, tokenId);
       setBoxes((prev) =>
         prev.map((box) =>
@@ -96,8 +96,8 @@ const MyBoxes = () => {
       );
 
       toast({
-        title: `${boxInfo.rewardTier} box opened! 🎉`,
-        description: `You received ${boxInfo.rewardAmount} ETH. Claim it when ready.`,
+        title: `${boxInfo.rewardTier} mystery box opened! 🎉`,
+        description: `You received ${boxInfo.rewardAmount} ETH and can claim it now.`,
       });
     } catch (error: any) {
       console.error("Open box error:", error);
@@ -128,7 +128,7 @@ const MyBoxes = () => {
       const provider = new BrowserProvider(window.ethereum);
       await claimReward(contractAddress, provider, tokenId);
 
-      // Refresh box info after claiming
+      // Refresh the box details after claiming rewards
       const boxInfo = await getBoxInfo(contractAddress, provider, tokenId);
       setBoxes((prev) =>
         prev.map((box) =>

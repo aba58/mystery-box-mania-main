@@ -1,29 +1,28 @@
 /**
- * Contract configuration
- * Resolve addresses and URLs from environment variables
+ * Contract configuration helpers sourced from environment variables
  */
 
-// Resolve contract address from environment variables
+// Resolve the contract address from environment variables
 export const CONTRACT_ADDRESS = 
   import.meta.env.VITE_CONTRACT_ADDRESS || 
   "0x0000000000000000000000000000000000000000";
 
 /**
- * Validate a contract address
+ * Validate that a contract address uses the correct hex format
  */
 export function isValidContractAddress(address: string): boolean {
   return /^0x[a-fA-F0-9]{40}$/.test(address);
 }
 
 /**
- * Retrieve the contract address (with validation)
+ * Get a validated contract address or return the null placeholder
  */
 export function getContractAddress(): string {
   const address = CONTRACT_ADDRESS;
   
   if (!isValidContractAddress(address)) {
     console.warn(
-      "⚠️ Contract address missing or invalid. Please set VITE_CONTRACT_ADDRESS in .env"
+      "⚠️ Contract address is missing or invalid. Please set VITE_CONTRACT_ADDRESS in your .env file."
     );
     return "0x0000000000000000000000000000000000000000";
   }
@@ -32,7 +31,7 @@ export function getContractAddress(): string {
 }
 
 /**
- * Resolve read-only RPC URL
+ * Get the read-only RPC URL for Sepolia
  */
 export function getRpcUrl(): string {
   return (

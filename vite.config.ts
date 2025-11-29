@@ -3,21 +3,21 @@ import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import { componentTagger } from "lovable-tagger";
 
-// Key fix: custom plugin that patches CommonJS imports inside the SDK
+// 🔑 Key fix: custom plugin to normalize CommonJS imports
 const fixCommonJSImports = () => ({
   name: 'fix-commonjs-imports',
   transform(code: string, id: string) {
-    // Only patch the SDK web bundle
+    // Only transform the web.js file from the FHE SDK
     if (id.includes('@zama-fhe/relayer-sdk/lib/web.js')) {
       let fixed = code;
 
-      // Patch keccak import
+      // Normalize the keccak import
       fixed = fixed.replace(
         /import\s+(\w+)\s+from\s+['"]keccak['"]/g,
         "import * as $1Module from 'keccak'; const $1 = $1Module.default || $1Module"
       );
 
-      // Patch fetch-retry import
+      // Normalize the fetch-retry import
       fixed = fixed.replace(
         /import\s+(\w+)\s+from\s+['"]fetch-retry['"]/g,
         "import * as $1Module from 'fetch-retry'; const $1 = $1Module.default || $1Module"
@@ -38,7 +38,7 @@ export default defineConfig(({ mode }) => ({
   plugins: [
     react(), 
     mode === "development" && componentTagger(),
-    fixCommonJSImports()  // patch SDK imports
+    fixCommonJSImports()  // Register the fix-up plugin
   ].filter(Boolean),
   resolve: {
     alias: {
@@ -46,22 +46,22 @@ export default defineConfig(({ mode }) => ({
     },
   },
   define: {
-    'global': 'globalThis',  // polyfill global for browser builds
+    'global': 'globalThis',  // Fix "global is not defined"
   },
   optimizeDeps: {
-    exclude: ['@zama-fhe/relayer-sdk'],  // keep SDK out of pre-bundling
-    include: ['keccak', 'fetch-retry'],   // force CJS deps into optimize step
+    exclude: ['@zama-fhe/relayer-sdk'],  // Skip pre-bundling the SDK
+    include: ['keccak', 'fetch-retry'],   // Pre-optimize CommonJS modules
     esbuildOptions: {
-      target: 'esnext',  // allow WASM and modern syntax
+      target: 'esnext',  // Enable WASM support
       define: {
-        global: 'globalThis',  // polyfill for esbuild pass
+        global: 'globalThis',  // Provide a global polyfill at the esbuild stage
       },
     },
   },
   build: {
     target: 'esnext',
     commonjsOptions: {
-      include: [/keccak/, /fetch-retry/, /node_modules/],  // ensure CJS modules work
+      include: [/keccak/, /fetch-retry/, /node_modules/],  // Process CommonJS modules
       transformMixedEsModules: true,
     },
   },

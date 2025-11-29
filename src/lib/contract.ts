@@ -8,9 +8,8 @@ import {
   formatEther,
   parseEther,
 } from 'ethers';
-import { getAddress } from 'ethers';
 
-// Contract ABI trimmed to the methods we need
+// Contract ABI subset that contains the methods used by the dApp
 export const BLIND_BOX_ABI = [
   'function purchaseBox() external payable',
   'function openBox(uint256 tokenId) external',
@@ -53,7 +52,7 @@ export interface PurchaseEventInfo {
 type ReadProvider = BrowserProvider | JsonRpcProvider;
 
 /**
- * Create a contract instance
+ * Get a contract instance
  */
 export function getContract(
   contractAddress: string,
@@ -63,7 +62,7 @@ export function getContract(
 }
 
 /**
- * Purchase a new blind box
+ * Purchase a mystery box
  */
 export async function purchaseBox(
   contractAddress: string,
@@ -79,7 +78,7 @@ export async function purchaseBox(
   
   const receipt = await tx.wait();
   
-  // Locate BoxPurchased event
+  // Find the BoxPurchased event inside the receipt logs
   const event = receipt.logs.find((log: any) => {
     try {
       const parsed = contract.interface.parseLog(log);
@@ -101,7 +100,7 @@ export async function purchaseBox(
 }
 
 /**
- * Open a blind box
+ * Open a mystery box
  */
 export async function openBox(
   contractAddress: string,
@@ -114,7 +113,7 @@ export async function openBox(
   const tx = await contract.openBox(tokenId);
   const receipt = await tx.wait();
   
-  // Locate BoxOpened event
+  // Find the BoxOpened event inside the receipt logs
   const event = receipt.logs.find((log: any) => {
     try {
       const parsed = contract.interface.parseLog(log);
@@ -137,7 +136,7 @@ export async function openBox(
 }
 
 /**
- * Claim box reward
+ * Claim rewards for a specific token
  */
 export async function claimReward(
   contractAddress: string,
@@ -154,7 +153,7 @@ export async function claimReward(
 }
 
 /**
- * Fetch detailed information for a box
+ * Fetch metadata for a mystery box
  */
 export async function getBoxInfo(
   contractAddress: string,
@@ -176,7 +175,7 @@ export async function getBoxInfo(
 }
 
 /**
- * Fetch every box owned by a user
+ * Get all mystery boxes owned by a user
  */
 export async function getUserBoxes(
   contractAddress: string,
@@ -190,7 +189,7 @@ export async function getUserBoxes(
 }
 
 /**
- * Retrieve dashboard statistics
+ * Fetch global contract statistics
  */
 export async function getStats(
   contractAddress: string,
@@ -210,7 +209,7 @@ export async function getStats(
 }
 
 /**
- * Retrieve the on-chain box price
+ * Get the current box price in ETH
  */
 export async function getBoxPrice(
   contractAddress: string,
@@ -222,7 +221,7 @@ export async function getBoxPrice(
 }
 
 /**
- * Retrieve the current reward pool
+ * Get the reward pool balance
  */
 export async function getRewardPool(
   contractAddress: string,
@@ -234,7 +233,7 @@ export async function getRewardPool(
 }
 
 /**
- * Fetch reward configuration for every tier
+ * Fetch reward configuration for each tier
  */
 export async function getRewardConfigs(
   contractAddress: string,
@@ -263,7 +262,7 @@ export async function getRewardConfigs(
 }
 
 /**
- * Fetch recent on-chain purchases
+ * Fetch recent purchase events
  */
 export async function getRecentPurchases(
   contractAddress: string,
@@ -301,7 +300,7 @@ export async function getRecentPurchases(
 }
 
 /**
- * Convert tier index into label
+ * Convert a tier index to a label
  */
 function getTierName(tier: number): 'COMMON' | 'RARE' | 'EPIC' | 'LEGENDARY' {
   const tiers = ['COMMON', 'RARE', 'EPIC', 'LEGENDARY'];

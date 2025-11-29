@@ -234,32 +234,32 @@ const Index = () => {
             </Card>
           ) : (
             rewardConfigs.map((config) => (
-              <Card
-                key={config.tier}
-                className="p-6 hover:border-primary/50 transition-all hover:scale-105"
-              >
-                <div className="flex justify-between items-start mb-4">
-                  <RarityBadge tier={config.tier} />
-                  <span className="text-sm font-semibold text-muted-foreground">
+            <Card
+              key={config.tier}
+              className="p-6 hover:border-primary/50 transition-all hover:scale-105"
+            >
+              <div className="flex justify-between items-start mb-4">
+                <RarityBadge tier={config.tier} />
+                <span className="text-sm font-semibold text-muted-foreground">
                     {config.probabilityPercent}%
-                  </span>
-                </div>
-                <h3 className="text-xl font-bold mb-2">{config.name}</h3>
-                <div className="p-4 rounded-lg bg-muted/50 mb-4">
-                  <p className="text-sm text-muted-foreground mb-1">Reward Range</p>
+                </span>
+              </div>
+              <h3 className="text-xl font-bold mb-2">{config.name}</h3>
+              <div className="p-4 rounded-lg bg-muted/50 mb-4">
+                <p className="text-sm text-muted-foreground mb-1">Reward Range</p>
                   <p className="text-lg font-bold">
                     {config.minAmount} - {config.maxAmount} ETH
                   </p>
-                </div>
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-muted-foreground">Opened</span>
+              </div>
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-muted-foreground">Opened</span>
                   <span className="font-semibold">
                     {stats
                       ? stats.tierCounts[config.tier]
                       : 0}
                   </span>
-                </div>
-              </Card>
+              </div>
+            </Card>
             ))
           )}
         </div>

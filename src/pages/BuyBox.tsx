@@ -29,7 +29,7 @@ const BuyBox = () => {
   const [rewardConfigs, setRewardConfigs] = useState<RewardConfigInfo[]>([]);
   const [recentPurchases, setRecentPurchases] = useState<PurchaseEventInfo[]>([]);
 
-  // Load contract metrics
+  // Load contract-related data whenever the connection state changes
   useEffect(() => {
     const contractAddress = getContractAddress();
     if (contractAddress === "0x0000000000000000000000000000000000000000") {
@@ -68,7 +68,7 @@ const BuyBox = () => {
         console.error("Failed to load contract data:", error);
         toast({
           title: "Failed to load contract data",
-          description: error.message || "Please verify the contract address",
+          description: error.message || "Please verify that the contract address is correct",
           variant: "destructive",
         });
       } finally {
@@ -118,7 +118,7 @@ const BuyBox = () => {
     if (contractAddress === "0x0000000000000000000000000000000000000000") {
       toast({
         title: "Contract address missing",
-        description: "Set VITE_CONTRACT_ADDRESS in your .env file",
+        description: "Please set VITE_CONTRACT_ADDRESS in your .env file",
         variant: "destructive",
       });
       return;
@@ -132,10 +132,10 @@ const BuyBox = () => {
       
       toast({
         title: "Purchase successful! 🎉",
-        description: `Your box #${result.tokenId} has been minted. Open it from "My Boxes".`,
+        description: `Your mystery box #${result.tokenId} has been minted. Visit "My Boxes" to open it!`,
       });
       
-      // Refresh reward pool after successful purchase
+      // Refresh reward pool data after a successful purchase
       const pool = await getRewardPool(contractAddress, provider);
       setRewardPool(pool);
     } catch (error: any) {
@@ -185,7 +185,7 @@ const BuyBox = () => {
                     {isLoadingMetrics ? (
                       <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
                     ) : (
-                      <span className="text-3xl font-bold">{boxPrice} ETH</span>
+                    <span className="text-3xl font-bold">{boxPrice} ETH</span>
                     )}
                   </div>
                   <p className="text-sm text-muted-foreground">
@@ -199,7 +199,7 @@ const BuyBox = () => {
                     {isLoadingMetrics ? (
                       <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
                     ) : (
-                      <span className="text-2xl font-bold text-primary">{rewardPool} ETH</span>
+                    <span className="text-2xl font-bold text-primary">{rewardPool} ETH</span>
                     )}
                   </div>
                   <p className="text-sm text-muted-foreground">
@@ -261,22 +261,22 @@ const BuyBox = () => {
                     </div>
                   ) : rewardConfigs.length === 0 ? (
                     <p className="text-sm text-muted-foreground">
-                      No reward configuration available yet.
+                      Reward configuration is not available yet. Please try again later.
                     </p>
                   ) : (
                     rewardConfigs.map((config) => (
-                      <div
-                        key={config.tier}
-                        className="p-4 rounded-lg bg-muted/50 border border-border hover:border-primary/50 transition-colors"
-                      >
-                        <div className="flex items-center justify-between mb-2">
-                          <RarityBadge tier={config.tier} />
-                          <span className="text-lg font-bold text-primary">
+                    <div
+                      key={config.tier}
+                      className="p-4 rounded-lg bg-muted/50 border border-border hover:border-primary/50 transition-colors"
+                    >
+                      <div className="flex items-center justify-between mb-2">
+                        <RarityBadge tier={config.tier} />
+                        <span className="text-lg font-bold text-primary">
                             {config.probabilityPercent}%
-                          </span>
-                        </div>
-                        <div className="flex items-center justify-between text-sm">
-                          <span className="text-muted-foreground">Reward Range</span>
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between text-sm">
+                        <span className="text-muted-foreground">Reward Range</span>
                           <span className="font-semibold">
                             {config.minAmount} - {config.maxAmount} ETH
                           </span>
@@ -321,19 +321,19 @@ const BuyBox = () => {
                 </div>
               ) : recentPurchases.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
-                  No on-chain purchases yet. Be the first player!
+                  No on-chain purchase records yet. Be the first player!
                 </p>
               ) : (
                 recentPurchases.map((purchase) => (
-                  <div
+                <div
                     key={purchase.txHash}
-                    className="flex items-center justify-between p-4 rounded-lg bg-muted/50"
-                  >
-                    <div className="flex items-center gap-4">
-                      <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center">
-                        <ShoppingCart className="h-5 w-5 text-primary" />
-                      </div>
-                      <div>
+                  className="flex items-center justify-between p-4 rounded-lg bg-muted/50"
+                >
+                  <div className="flex items-center gap-4">
+                    <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center">
+                      <ShoppingCart className="h-5 w-5 text-primary" />
+                    </div>
+                    <div>
                         <p className="font-semibold">
                           {purchase.buyer.slice(0, 6)}...{purchase.buyer.slice(-4)}
                         </p>

@@ -11,9 +11,10 @@ node_modules
 dist
 dist-ssr
 *.local
-artifacts
-cache
-fhevmTemp
+artifacts/
+cache/
+.env
+fhevmTemp/
 
 # Editor directories and files
 .vscode/*
@@ -27,4 +28,3 @@ fhevmTemp
 *.sw?
 .vercel
 .env*.local
-.env

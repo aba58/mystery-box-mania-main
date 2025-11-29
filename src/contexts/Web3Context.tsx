@@ -115,13 +115,13 @@ export const Web3Provider: React.FC<{ children: React.ReactNode }> = ({ children
       if (accounts.length > 0) {
         setAccount(accounts[0]);
         await updateBalance(accounts[0]);
-      } else {
-        disconnectWallet();
-      }
+        } else {
+          disconnectWallet();
+        }
     };
 
     const handleChainChanged = () => {
-      window.location.reload();
+        window.location.reload();
     };
 
     initialize();

@@ -1,13 +1,13 @@
 /**
- * Contract verification helpers
- * Provide quick diagnostics for contract connectivity
+ * Contract verification utilities
+ * Used to validate addresses and connectivity
  */
 import { BrowserProvider, Contract } from 'ethers';
 import { getContractAddress, isValidContractAddress } from '@/lib/contractConfig';
 import { getContract, BLIND_BOX_ABI } from '@/lib/contract';
 
 /**
- * Check whether the configured contract is reachable
+ * Verify whether the configured contract is reachable
  */
 export async function verifyContractConnection(): Promise<{
   success: boolean;
@@ -19,14 +19,14 @@ export async function verifyContractConnection(): Promise<{
   if (!isValidContractAddress(contractAddress)) {
     return {
       success: false,
-      message: 'Contract address missing or invalid. Please set VITE_CONTRACT_ADDRESS in .env.',
+      message: 'Contract address is missing or invalid. Please set VITE_CONTRACT_ADDRESS in your .env file.',
     };
   }
   
   if (!window.ethereum) {
     return {
       success: false,
-      message: 'MetaMask not detected. Please install the extension.',
+      message: 'MetaMask was not detected. Please install the MetaMask wallet extension.',
     };
   }
   
@@ -34,32 +34,33 @@ export async function verifyContractConnection(): Promise<{
     const provider = new BrowserProvider(window.ethereum);
     const contract = getContract(contractAddress, provider);
     
+    // Attempt to read basic contract info
     const boxPrice = await contract.boxPrice();
     const totalSold = await contract.totalSold();
     
     return {
       success: true,
-      message: `Connected successfully. Price: ${boxPrice.toString()} wei, sold: ${totalSold.toString()}`,
+      message: `Contract connection successful. Current price: ${boxPrice.toString()} wei, total sold: ${totalSold.toString()}`,
       contractAddress,
     };
   } catch (error: any) {
     return {
       success: false,
-      message: `Contract connection failed: ${error.message || 'Please verify the contract address.'}`,
+      message: `Contract connection failed: ${error.message || 'Please verify that the contract address is correct.'}`,
       contractAddress,
     };
   }
 }
 
 /**
- * Log contract diagnostics to the console (for debugging)
+ * Output contract info to the console for debugging
  */
 export async function logContractInfo() {
   const contractAddress = getContractAddress();
   
   console.log('=== Contract configuration ===');
-  console.log('Address:', contractAddress);
-  console.log('Address valid:', isValidContractAddress(contractAddress));
+  console.log('Contract address:', contractAddress);
+  console.log('Is valid address:', isValidContractAddress(contractAddress));
   
   if (window.ethereum) {
     try {

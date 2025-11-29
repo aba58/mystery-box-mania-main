@@ -1,5 +1,5 @@
 /**
- * FHE SDK bootstrap helpers
+ * FHE SDK initialization helpers
  * Based on FHEVM 0.9 and Relayer SDK 0.3.0-5
  */
 import {
@@ -9,7 +9,7 @@ import {
 } from '@zama-fhe/relayer-sdk/web';
 import { getAddress } from 'ethers';
 
-// Sepolia configuration
+// Sepolia testnet configuration
 const SepoliaConfig = {
   chainId: 11155111,
   gatewayUrl: 'https://gateway.sepolia.zama.ai',
@@ -22,7 +22,7 @@ let initPromise: Promise<FheInstance> | null = null;
 let isInitialized = false;
 
 /**
- * Initialize the FHE SDK lazily to avoid blocking the UI
+ * Initialize the FHE SDK lazily to avoid blocking page load
  */
 export async function initializeFHE(): Promise<FheInstance> {
   if (fheInstance) return fheInstance;
@@ -30,13 +30,13 @@ export async function initializeFHE(): Promise<FheInstance> {
 
   initPromise = (async () => {
     try {
-      // Initialize the WASM module once
+      // Initialize the WASM module if needed
       if (!isInitialized) {
         await initSDK();
         isInitialized = true;
       }
 
-      // Create the FHE instance
+      // Create an FHE instance for Sepolia
       fheInstance = await createInstance(SepoliaConfig);
       return fheInstance;
     } catch (error) {
@@ -49,7 +49,7 @@ export async function initializeFHE(): Promise<FheInstance> {
 }
 
 /**
- * Encrypt a single value
+ * Encrypt a single numeric value
  */
 export async function encryptValue(
   value: number | bigint,
@@ -59,13 +59,13 @@ export async function encryptValue(
 ): Promise<{ handle: string; proof: string }> {
   const fhe = await initializeFHE();
   
-  // Ensure checksum format
+  // Addresses must be in checksum format
   const contractAddr = getAddress(contractAddress) as `0x${string}`;
   
-  // Create encrypted input
+  // Create the encrypted input payload
   const input = fhe.createEncryptedInput(contractAddr, userAddress);
   
-  // Append the value with the right type helper
+  // Add the value based on its declared type
   switch(type) {
     case 'uint8':  input.add8(Number(value)); break;
     case 'uint16': input.add16(Number(value)); break;
@@ -73,10 +73,10 @@ export async function encryptValue(
     case 'uint64': input.add64(BigInt(value)); break;
   }
   
-  // Encrypt the payload
+  // Encrypt and produce handles plus the proof
   const { handles, inputProof } = await input.encrypt();
   
-  // Convert to hex strings
+  // Convert outputs into hex strings
   return {
     handle: `0x${handles[0].toString(16).padStart(64, '0')}`,
     proof: `0x${inputProof.toString(16)}`
@@ -84,7 +84,7 @@ export async function encryptValue(
 }
 
 /**
- * Encrypt multiple values at once
+ * Encrypt multiple values in one batch
  */
 export async function encryptBatch(
   contractAddress: string,
@@ -96,7 +96,7 @@ export async function encryptBatch(
   
   const input = fhe.createEncryptedInput(contractAddr, userAddress);
   
-  // Append each value in order
+  // Add each value in order based on its type
   for (const { value, type } of values) {
     switch(type) {
       case 'uint8':  input.add8(Number(value)); break;

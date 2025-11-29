@@ -8,58 +8,58 @@ import "@openzeppelin/contracts/token/ERC721/extensions/ERC721Enumerable.sol";
 import "@openzeppelin/contracts/access/Ownable.sol";
 import "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 
-/// @title BlindBox - FHEVM-based on-chain mystery box system
+/// @title BlindBox - On-chain mystery box system powered by FHEVM
 /// @author BlindBox Team
-/// @notice Fair and transparent blind box mechanics powered by FHEVM
+/// @notice Implements a fair and transparent opening mechanism using FHEVM technology
 contract BlindBox is ERC721, ERC721Enumerable, Ownable, ReentrancyGuard, ZamaEthereumConfig {
     
-    // ============ Struct definitions ============
+    // ============ Struct Definitions ============
     
-    /// @notice Reward tiers
+    /// @notice Reward tier enum
     enum RewardTier {
-        COMMON,    // 70%
-        RARE,      // 20%
-        EPIC,      // 9%
-        LEGENDARY  // 1%
+        COMMON,    // Common (70%)
+        RARE,      // Rare (20%)
+        EPIC,      // Epic (9%)
+        LEGENDARY  // Legendary (1%)
     }
     
     /// @notice Box status
     enum BoxStatus {
-        UNOPENED,
-        OPENED
+        UNOPENED,  // Not opened yet
+        OPENED     // Already opened
     }
     
-    /// @notice Box metadata
+    /// @notice Structure describing a mystery box
     struct BoxInfo {
-        uint256 tokenId;
-        address owner;
-        BoxStatus status;
-        uint256 purchaseTime;
-        RewardTier rewardTier;
-        uint256 rewardAmount;
-        bool rewardClaimed;
+        uint256 tokenId;           // Box token ID
+        address owner;             // Owner address
+        BoxStatus status;          // Box status
+        uint256 purchaseTime;      // Block timestamp of purchase
+        RewardTier rewardTier;     // Reward tier (after opening)
+        uint256 rewardAmount;      // Reward amount (after opening)
+        bool rewardClaimed;        // Whether the reward has been claimed
     }
     
-    /// @notice Reward configuration
+    /// @notice Structure describing reward configuration
     struct RewardConfig {
-        uint256 probability;
-        uint256 minAmount;
-        uint256 maxAmount;
-        string name;
+        uint256 probability;      // Probability in basis points (out of 10,000)
+        uint256 minAmount;        // Minimum reward amount
+        uint256 maxAmount;        // Maximum reward amount
+        string name;              // Tier label
     }
     
-    // ============ State ============
+    // ============ State Variables ============
     
-    /// @notice Box price (ETH)
+    /// @notice Mystery box price (in ETH)
     uint256 public boxPrice = 0.01 ether;
     
-    /// @notice Next token id
+    /// @notice Next token ID to mint
     uint256 private _nextTokenId = 1;
     
-    /// @notice Box data
+    /// @notice Mapping of tokenId => BoxInfo
     mapping(uint256 => BoxInfo) public boxes;
     
-    /// @notice Reward configs
+    /// @notice Mapping of reward tier => configuration
     mapping(RewardTier => RewardConfig) public rewardConfigs;
     
     /// @notice Number of boxes purchased per user
@@ -68,21 +68,21 @@ contract BlindBox is ERC721, ERC721Enumerable, Ownable, ReentrancyGuard, ZamaEth
     /// @notice Number of boxes opened per user
     mapping(address => uint256) public userOpenedCount;
     
-    /// @notice Total sold
+    /// @notice Total number of boxes sold
     uint256 public totalSold;
     
-    /// @notice Total opened
+    /// @notice Total number of boxes opened
     uint256 public totalOpened;
     
-    /// @notice Revealed counts per tier
+    /// @notice Count of boxes opened per tier
     mapping(RewardTier => uint256) public tierCounts;
     
-    /// @notice Contract balance reserved for rewards
+    /// @notice Contract balance dedicated to rewards
     uint256 public rewardPool;
     
-    // ============ Events ============
+    // ============ 事件定义 ============
     
-    /// @notice Box purchase
+    /// @notice Emitted when a box is purchased
     event BoxPurchased(
         address indexed buyer,
         uint256 indexed tokenId,
@@ -90,7 +90,7 @@ contract BlindBox is ERC721, ERC721Enumerable, Ownable, ReentrancyGuard, ZamaEth
         uint256 timestamp
     );
     
-    /// @notice Box opened
+    /// @notice Emitted when a box is opened
     event BoxOpened(
         address indexed opener,
         uint256 indexed tokenId,
@@ -99,7 +99,7 @@ contract BlindBox is ERC721, ERC721Enumerable, Ownable, ReentrancyGuard, ZamaEth
         uint256 timestamp
     );
     
-    /// @notice Reward claimed
+    /// @notice Emitted when a reward is claimed
     event RewardClaimed(
         address indexed claimer,
         uint256 indexed tokenId,
@@ -108,7 +108,7 @@ contract BlindBox is ERC721, ERC721Enumerable, Ownable, ReentrancyGuard, ZamaEth
         uint256 timestamp
     );
     
-    /// @notice Reward config updated
+    /// @notice Emitted when a reward configuration is updated
     event RewardConfigUpdated(
         RewardTier tier,
         uint256 probability,
@@ -123,30 +123,35 @@ contract BlindBox is ERC721, ERC721Enumerable, Ownable, ReentrancyGuard, ZamaEth
         _initializeRewardConfigs();
     }
     
-    // ============ Core logic ============
+    // ============ Core Functionalities ============
     
-    /// @notice Purchase a new box
+    /// @notice Purchase a mystery box NFT
+    /// @dev Users pay ETH to mint a new NFT
     function purchaseBox() external payable nonReentrant {
         require(msg.value >= boxPrice, "Insufficient payment");
         
         uint256 tokenId = _nextTokenId++;
         
+        // Persist the initial box information
         boxes[tokenId] = BoxInfo({
             tokenId: tokenId,
             owner: msg.sender,
             status: BoxStatus.UNOPENED,
             purchaseTime: block.timestamp,
-            rewardTier: RewardTier.COMMON,
+            rewardTier: RewardTier.COMMON, // Placeholder value; updated when opening
             rewardAmount: 0,
             rewardClaimed: false
         });
         
+        // Mint the NFT to the buyer
         _safeMint(msg.sender, tokenId);
         
+        // Update counters and reward pool
         userBoxCount[msg.sender]++;
         totalSold++;
         rewardPool += msg.value;
         
+        // Refund any excess ETH
         if (msg.value > boxPrice) {
             payable(msg.sender).transfer(msg.value - boxPrice);
         }
@@ -154,11 +159,14 @@ contract BlindBox is ERC721, ERC721Enumerable, Ownable, ReentrancyGuard, ZamaEth
         emit BoxPurchased(msg.sender, tokenId, boxPrice, block.timestamp);
     }
     
-    /// @notice Open a box
+    /// @notice Open a mystery box
+    /// @param tokenId Token ID of the box
+    /// @dev Uses pseudo-randomness to determine the reward tier
     function openBox(uint256 tokenId) external nonReentrant {
         require(_ownerOf(tokenId) == msg.sender, "Not box owner");
         require(boxes[tokenId].status == BoxStatus.UNOPENED, "Box already opened");
         
+        // Generate a pseudo-random probability (0-9999)
         uint256 pseudoRandom = uint256(keccak256(abi.encodePacked(
             block.timestamp,
             msg.sender,
@@ -166,14 +174,18 @@ contract BlindBox is ERC721, ERC721Enumerable, Ownable, ReentrancyGuard, ZamaEth
             block.prevrandao
         ))) % 10000;
         
+        // Determine the reward tier
         RewardTier tier = _determineRewardTier(pseudoRandom);
         
+        // Generate the reward amount
         uint256 rewardAmount = _generateRewardAmount(tier, pseudoRandom);
         
+        // Update box state
         boxes[tokenId].status = BoxStatus.OPENED;
         boxes[tokenId].rewardTier = tier;
         boxes[tokenId].rewardAmount = rewardAmount;
         
+        // Update global statistics
         userOpenedCount[msg.sender]++;
         totalOpened++;
         tierCounts[tier]++;
@@ -181,7 +193,8 @@ contract BlindBox is ERC721, ERC721Enumerable, Ownable, ReentrancyGuard, ZamaEth
         emit BoxOpened(msg.sender, tokenId, tier, rewardAmount, block.timestamp);
     }
     
-    /// @notice Claim a reward
+    /// @notice Claim the reward tied to an opened box
+    /// @param tokenId Token ID of the box
     function claimReward(uint256 tokenId) external nonReentrant {
         require(_ownerOf(tokenId) == msg.sender, "Not box owner");
         require(boxes[tokenId].status == BoxStatus.OPENED, "Box not opened");
@@ -191,34 +204,46 @@ contract BlindBox is ERC721, ERC721Enumerable, Ownable, ReentrancyGuard, ZamaEth
         uint256 rewardAmount = boxes[tokenId].rewardAmount;
         RewardTier tier = boxes[tokenId].rewardTier;
         
+        // Ensure the contract holds enough ETH
         require(address(this).balance >= rewardAmount, "Insufficient contract balance");
         
+        // Mark the reward as claimed
         boxes[tokenId].rewardClaimed = true;
         
+        // Transfer the reward to the caller
         payable(msg.sender).transfer(rewardAmount);
         
         emit RewardClaimed(msg.sender, tokenId, tier, rewardAmount, block.timestamp);
     }
     
-    // ============ Internal helpers ============
+    // ============ Internal Functions ============
     
-    /// @notice Determine reward tier using probability bucket
+    /// @notice Determine the reward tier
+    /// @param probability Probability value (0-9999)
+    /// @return tier Reward tier enum
     function _determineRewardTier(uint256 probability) internal pure returns (RewardTier) {
+        // Legendary (1%): 0-99
         if (probability < 100) {
             return RewardTier.LEGENDARY;
         }
+        // Epic (9%): 100-999
         else if (probability < 1000) {
             return RewardTier.EPIC;
         }
+        // Rare (20%): 1000-2999
         else if (probability < 3000) {
             return RewardTier.RARE;
         }
+        // Common (70%): 3000-9999
         else {
             return RewardTier.COMMON;
         }
     }
     
-    /// @notice Determine reward amount for tier
+    /// @notice Generate a reward amount for the selected tier
+    /// @param tier Reward tier
+    /// @param randomValue Random value used for distribution
+    /// @return amount Reward amount in wei
     function _generateRewardAmount(RewardTier tier, uint256 randomValue) internal view returns (uint256) {
         RewardConfig memory config = rewardConfigs[tier];
         
@@ -226,14 +251,16 @@ contract BlindBox is ERC721, ERC721Enumerable, Ownable, ReentrancyGuard, ZamaEth
             return config.minAmount;
         }
         
+        // Use the random value to pick within the configured range
         uint256 range = config.maxAmount - config.minAmount;
         uint256 amountRandom = randomValue % range;
         
         return config.minAmount + amountRandom;
     }
     
-    /// @notice Initialize default reward configuration
+    /// @notice Initialize default reward configurations
     function _initializeRewardConfigs() internal {
+        // Common (70%)
         rewardConfigs[RewardTier.COMMON] = RewardConfig({
             probability: 7000,
             minAmount: 0.001 ether,
@@ -241,6 +268,7 @@ contract BlindBox is ERC721, ERC721Enumerable, Ownable, ReentrancyGuard, ZamaEth
             name: "Common"
         });
         
+        // Rare (20%)
         rewardConfigs[RewardTier.RARE] = RewardConfig({
             probability: 2000,
             minAmount: 0.005 ether,
@@ -248,6 +276,7 @@ contract BlindBox is ERC721, ERC721Enumerable, Ownable, ReentrancyGuard, ZamaEth
             name: "Rare"
         });
         
+        // Epic (9%)
         rewardConfigs[RewardTier.EPIC] = RewardConfig({
             probability: 900,
             minAmount: 0.02 ether,
@@ -255,6 +284,7 @@ contract BlindBox is ERC721, ERC721Enumerable, Ownable, ReentrancyGuard, ZamaEth
             name: "Epic"
         });
         
+        // Legendary (1%)
         rewardConfigs[RewardTier.LEGENDARY] = RewardConfig({
             probability: 100,
             minAmount: 0.1 ether,
@@ -263,9 +293,11 @@ contract BlindBox is ERC721, ERC721Enumerable, Ownable, ReentrancyGuard, ZamaEth
         });
     }
     
-    // ============ Views ============
+    // ============ View Functions ============
     
-    /// @notice Retrieve every token owned by a user
+    /// @notice Get all token IDs owned by a user
+    /// @param user Address of the user
+    /// @return tokenIds Array of token IDs
     function getUserBoxes(address user) external view returns (uint256[] memory) {
         uint256 balance = balanceOf(user);
         uint256[] memory tokenIds = new uint256[](balance);
@@ -277,18 +309,23 @@ contract BlindBox is ERC721, ERC721Enumerable, Ownable, ReentrancyGuard, ZamaEth
         return tokenIds;
     }
     
-    /// @notice Return details for a box
+    /// @notice Get the detailed information of a box
+    /// @param tokenId Token ID
+    /// @return boxInfo Box information
     function getBoxInfo(uint256 tokenId) external view returns (BoxInfo memory) {
         require(_ownerOf(tokenId) != address(0), "Box does not exist");
         return boxes[tokenId];
     }
     
-    /// @notice Return reward configuration for tier
+    /// @notice Get the reward configuration for a tier
+    /// @param tier Reward tier
+    /// @return config Reward configuration struct
     function getRewardConfig(RewardTier tier) external view returns (RewardConfig memory) {
         return rewardConfigs[tier];
     }
     
-    /// @notice Aggregate stats [sold, opened, tier counts...]
+    /// @notice Get global statistics
+    /// @return stats Array containing [totalSold, totalOpened, commonCount, rareCount, epicCount, legendaryCount]
     function getStats() external view returns (uint256[6] memory stats) {
         stats[0] = totalSold;
         stats[1] = totalOpened;
@@ -298,15 +335,21 @@ contract BlindBox is ERC721, ERC721Enumerable, Ownable, ReentrancyGuard, ZamaEth
         stats[5] = tierCounts[RewardTier.LEGENDARY];
     }
     
-    // ============ Admin ============
+    // ============ Admin Functions ============
     
-    /// @notice Update box price
+    /// @notice Update the price of a mystery box
+    /// @param newPrice New price in wei
     function setBoxPrice(uint256 newPrice) external onlyOwner {
         require(newPrice > 0, "Price must be greater than 0");
         boxPrice = newPrice;
     }
     
-    /// @notice Update reward configuration
+    /// @notice Update the reward configuration for a tier
+    /// @param tier Reward tier
+    /// @param probability Probability in basis points
+    /// @param minAmount Minimum reward amount
+    /// @param maxAmount Maximum reward amount
+    /// @param name Tier name
     function updateRewardConfig(
         RewardTier tier,
         uint256 probability,
@@ -326,13 +369,14 @@ contract BlindBox is ERC721, ERC721Enumerable, Ownable, ReentrancyGuard, ZamaEth
         emit RewardConfigUpdated(tier, probability, minAmount, maxAmount, name);
     }
     
-    /// @notice Withdraw funds
+    /// @notice Withdraw ETH from the contract
+    /// @param amount Amount to withdraw
     function withdraw(uint256 amount) external onlyOwner {
         require(amount <= address(this).balance, "Insufficient balance");
         payable(owner()).transfer(amount);
     }
     
-    /// @notice Emergency withdraw
+    /// @notice Emergency withdraw of the full balance
     function emergencyWithdraw() external onlyOwner {
         payable(owner()).transfer(address(this).balance);
     }
@@ -363,7 +407,7 @@ contract BlindBox is ERC721, ERC721Enumerable, Ownable, ReentrancyGuard, ZamaEth
         return super.supportsInterface(interfaceId);
     }
     
-    // ============ Receive ETH ============
+    // ============ Receiving ETH ============
     
     receive() external payable {
         rewardPool += msg.value;
